@@ -9,6 +9,8 @@ Ti girano dei furry per casa (e un water con la testa). Riempili di vernice, inc
 
 **Offline:** scarica [furry-in-casa-offline.html](https://palmath4213.github.io/furry-in-casa/furry-in-casa-offline.html) (tasto destro, «Salva link con nome») e aprilo con il browser: funziona senza internet, da soli. Questa copia non si aggiorna da sola.
 
+- Tre salvataggi separati, nomi e skin modificabili anche durante la partita
+- In multiplayer, se chi ospita esce, la stanza passa da sola a un altro giocatore
 - Funziona nel browser, da computer e da telefono, e si può installare come app.
 - Multiplayer fino a 4 giocatori con un codice o un link.
 - Nomi, aspetto e colori dei personaggi li scegli tu.
