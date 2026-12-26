@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Furry in Casa
+Comment=Meme game: cover the furries roaming your house in paint
+Comment[it]=Gioco meme: riempi di vernice i furry che ti girano per casa
+Exec=furry-in-casa
+Icon=org.palmath.FurryInCasa
+Terminal=false
+Categories=Game;Shooter;
+StartupWMClass=org.palmath.FurryInCasa

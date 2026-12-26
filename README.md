@@ -6,6 +6,7 @@ Ti girano dei furry per casa (e un water con la testa). Riempili di vernice, inc
 
 **Gioca:** https://palmath4213.github.io/furry-in-casa/
 
+**App per Linux, con una finestra sua:** installala da [PalLauncher](https://github.com/PalMath4213/PalLauncher), oppure scarica il file `.flatpak` dalle [Releases](../../releases/latest) e aprilo con `flatpak install --user FurryInCasa-1.1.0.flatpak`. Il gioco dentro l'app si aggiorna da solo; i progressi sono separati da quelli del browser.
 
 **Offline:** scarica [furry-in-casa-offline.html](https://palmath4213.github.io/furry-in-casa/furry-in-casa-offline.html) (tasto destro, «Salva link con nome») e aprilo con il browser: funziona senza internet, da soli. Questa copia non si aggiorna da sola.
 

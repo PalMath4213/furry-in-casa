@@ -1,0 +1,7 @@
+{
+  "name": "furry-in-casa",
+  "productName": "Furry in Casa",
+  "version": "1.1.0",
+  "main": "main.js",
+  "desktopName": "org.palmath.FurryInCasa.desktop"
+}
