@@ -5,5 +5,9 @@
   "descrizione": "Ti girano dei furry per casa, e anche un water con la testa. Riempili di vernice, incassa, potenzia le armi e trasloca in case sempre più grandi.\n\nSi gioca da soli o in 4 con un codice, da computer e da telefono. Niente sangue: solo vernice e coriandoli.\n\nÈ un gioco meme, fatto per ridere.",
   "logo": "logo.png",
   "immagini": ["1.jpg", "2.jpg", "3.jpg"],
-  "web": "https://palmath4213.github.io/furry-in-casa/"
+  "web": "https://palmath4213.github.io/furry-in-casa/",
+  "flatpak": "org.palmath.FurryInCasa",
+  "pacchetti": [
+    { "sistema": "linux", "forma": "flatpak", "file": "FurryInCasa-{v}.flatpak" }
+  ]
 }
