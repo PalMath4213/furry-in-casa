@@ -106,6 +106,7 @@ input{font:inherit;user-select:text;-webkit-user-select:text}
 @media (orientation:portrait) and (max-width:820px){.cast #sCast{align-items:flex-end}#castBox{margin:0!important;width:100%;max-height:58%;border-radius:14px 14px 0 0;padding:16px}.chip{padding:6px 10px;font-size:14px}}
 @media (max-height:520px){#castBox{padding:12px 18px}#castBox h2{font-size:20px;margin-bottom:6px}}
 #meme{color:var(--gold);font-weight:800;margin-bottom:8px}
+#turn{margin-top:14px}#turn summary{cursor:pointer;font-weight:700;color:var(--dim);padding:6px 0}#turn input{margin-top:8px}#turn .alt{margin-top:10px}#tuMsg{min-height:22px;margin-top:8px}
 </style>
 </head>
 <body class="menu">
@@ -132,6 +133,8 @@ input{font:inherit;user-select:text;-webkit-user-select:text}
     <div class="two"><div><b>Apri casa tua</b><p>Si gioca al tuo livello.</p><button class="go" id="netHost">Crea stanza</button></div>
     <div><b>Entra da un amico</b><input id="netIn" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Codice" aria-label="Codice della stanza"><button class="go" id="netJoin">Entra</button></div></div></div>
   <div id="netOn"><div id="netCode"></div><ul id="netP"></ul><button class="go" id="netGo">Comincia</button><button class="tab" id="netShare">Condividi il link</button></div>
+  <details id="turn"><summary>Le reti non si collegano? Server ponte</summary><p>Serve un account TURN gratuito, per esempio su expressturn.com o metered.ca. Lo mette solo chi crea la stanza. I dati restano su questo dispositivo.</p>
+    <input type="text" id="tuU" autocomplete="off" spellcheck="false" placeholder="Indirizzo (es. server.it:3478)" aria-label="Indirizzo del server ponte"><input type="text" id="tuN" autocomplete="off" spellcheck="false" placeholder="Nome utente" aria-label="Nome utente del server ponte"><input type="password" id="tuP" autocomplete="off" placeholder="Password" aria-label="Password del server ponte"><button class="alt" id="tuGo">Salva e prova</button><p id="tuMsg" role="status"></p></details>
   <p id="netMsg" role="status"></p><button class="ghost" id="netX">Indietro</button></div></div>
 <div class="scr" id="sMenu"><div>
   <h1>FURRY<br>IN <em>CASA</em></h1>
@@ -364,7 +367,7 @@ const CK='furry-in-casa-cfg',cfg={q:matchMedia('(pointer:coarse)').matches?0:1,s
 const saveCfg=()=>{try{localStorage.setItem(CK,JSON.stringify(cfg))}catch(e){}};
 
 /* ───────── WebGL2 ───────── */
-const VER='1.0.2';const cv=$('#gl'),gl=cv.getContext('webgl2',{antialias:true}),ov=$('#ov'),g2=ov.getContext('2d');
+const VER='1.0.3';const cv=$('#gl'),gl=cv.getContext('webgl2',{antialias:true}),ov=$('#ov'),g2=ov.getContext('2d');
 if(!gl)document.body.innerHTML='<p style="padding:40px;font-size:20px">Questo browser non ha WebGL2 attivo: serve per la grafica 3D. Prova ad attivare l\'accelerazione hardware o ad aprire il gioco con Firefox o Chrome.</p>';
 const VS=`#version 300 es
 layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in mat4 M;layout(location=6)in vec4 c;layout(location=7)in float m;layout(location=8)in vec4 vc;
@@ -914,7 +917,7 @@ const openSet=()=>{back=mode==='menu'?'menu':'shop';setMode('set');setUI()};$('#
 const resume=()=>{setMode('play');lock();if(touch)goFull()};$('#bMenu').onclick=toMenu;
 $('#bBack').onclick=resume;
 let armT=0;$('#bReset').onclick=e=>{if(Date.now()-armT<4000){sv=fresh();stats();save();buildHouse(0);e.target.textContent='Progressi azzerati';armT=0}else{armT=Date.now();e.target.textContent='Sicuro? Clicca di nuovo per azzerare tutto'}};
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='text')return;if(e.code==='KeyM'&&!e.repeat)mute=!mute;const dg=/^(Digit|Numpad)[1-9]$/.test(e.code)?+e.code.slice(-1)-1:-1;
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&/text|password/.test(e.target.type))return;if(e.code==='KeyM'&&!e.repeat)mute=!mute;const dg=/^(Digit|Numpad)[1-9]$/.test(e.code)?+e.code.slice(-1)-1:-1;
   if(mode==='play'){if(['Space','Tab','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=true;if(e.code==='KeyR')reload();if(dg>=0)equip(dg);if(['KeyB','Tab','Escape'].includes(e.code))setMode('shop')}
   else if(mode==='shop'&&!e.repeat){if(e.code==='KeyB'||e.code==='Escape')resume();else if(dg>=0)tab?(sv.w.own[dg]?(equip(dg),save(),shopUI()):WP[dg]&&buyW(dg)):buy(dg)}else if(mode==='set'&&e.code==='Escape')setMode(back)});
 addEventListener('keyup',e=>keys[e.code]=false);
@@ -927,7 +930,10 @@ addEventListener('blur',()=>{if(mode==='play')setMode('shop')});addEventListener
 /* ───────── Multiplayer: collegamento diretto fra giocatori (WebRTC), massimo 4.
    Chi crea la stanza fa girare i furry; gli altri mandano posizione e colpi. Il server PeerJS serve solo a trovarsi. ───────── */
 const PV=1,NETMAX=4,SITE='https://palmath4213.github.io/furry-in-casa/',MCH=[0xff5d73,0x5fe3b0,0xffcf4a,0x5fa8ff,0xd77bff,0xff9a3a,0xf2f4f7,0x7d8799],MC=MCH.map(v=>'#'+v.toString(16));
-const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}]; // solo collegamento diretto: nessun server ponte (TURN)
+const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}];
+// server ponte (TURN) facoltativo: basta che lo abbia chi crea la stanza; resta salvato solo sul suo dispositivo
+const turnURL=()=>{const m=/^(turns?:)?([\w.-]+)(:\d{1,5})?(\?transport=(?:udp|tcp))?$/i.exec(((cfg.turn||{}).u||'').trim());if(!m)return null;const b=(m[1]||'turn:').toLowerCase()+m[2]+(m[3]||':3478');return m[4]?[b+m[4]]:b.startsWith('turns')?[b+'?transport=tcp']:[b,b+'?transport=tcp']};
+const turnSrv=()=>{const u=turnURL(),t=cfg.turn||{};return u&&t.n&&t.p?[{urls:u,username:t.n,credential:t.p}]:[]};
 const NET={on:false,host:false,guest:false,code:'',slot:0,lv:1,lk:0,peers:new Map(),mates:new Map(),dead:new Set(),q:0,rq:-1,seen:0,acc:0,shT:0,gen:0};
 const num=(v,a=-1e4,b=1e4)=>typeof v==='number'&&isFinite(v)?clamp(v,a,b):0,r2=v=>Math.round(v*100)/100;
 const cleanName=(s,n=14,d='Giocatore')=>String(s||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,n)||d,myName=()=>cleanName(cfg.name);
@@ -947,7 +953,7 @@ function signal(id,on){const g=NET.gen,tok=Math.random().toString(36).slice(2);l
   ws.onclose=()=>{if(w!==ws)return;clearInterval(hb);if(g!==NET.gen||NET.hp&&NET.hp.ok)return;if(++tries>6){on({type:'DOWN'});return}setTimeout(open,1500*tries)};
   hb=setInterval(()=>{if(ws.readyState===1)ws.send('{"type":"HEARTBEAT"}')},5000)};open();
  return(type,dst,p)=>{if(ws.readyState!==1)return;const x={type:'data',connectionId:'dc_furry'};ws.send(JSON.stringify({type,payload:type==='CANDIDATE'?{candidate:p,...x}:{sdp:p,...x,...(type==='OFFER'?{label:'dc_furry',reliable:true,serialization:'json'}:{})},dst}))}} // formato di PeerJS: altri vengono rifiutati
-function mkPeer(id,send,onReady,onMsg,onGone){const pc=new RTCPeerConnection({iceServers:ICE}),p={id,pc,r:null,u:null,ok:false,t:performance.now(),wait:[],gone:false};
+function mkPeer(id,send,onReady,onMsg,onGone){const pc=new RTCPeerConnection({iceServers:[...ICE,...turnSrv()]}),p={id,pc,r:null,u:null,ok:false,t:performance.now(),wait:[],gone:false};
  p.close=()=>{if(p.gone)return;p.gone=true;try{pc.close()}catch(e){}onGone(p)};
  p.ch=c=>{if(c.label==='r')p.r=c;else if(c.label==='u')p.u=c;else return;c.onopen=()=>{if(p.r&&p.u&&p.r.readyState==='open'&&p.u.readyState==='open')onReady(p)};if(c.readyState==='open')c.onopen();c.onclose=p.close;
   c.onmessage=m=>{if(p.gone||typeof m.data!=='string'||m.data.length>65536)return;p.t=performance.now();let d;try{d=JSON.parse(m.data)}catch(e){return}if(d&&typeof d==='object')try{onMsg(p,d)}catch(e){console.error(e)}}};
@@ -968,7 +974,7 @@ function hostRoom(){netLeave();const g=NET.gen;NET.code=rndCode();netMsg('Creo l
   if(d.type==='OPEN'){if(!NET.on){Object.assign(NET,{on:true,host:true,slot:0});netMsg('Stanza pronta. Manda il link o il codice, poi torna qui: la stanza resta aperta solo con il gioco sullo schermo.');netUI()}}
   else if(d.type==='ID-TAKEN')hostRoom();
   else if(d.type==='DOWN'){if(NET.peers.size||ing)netMsg('Server delle stanze irraggiungibile: chi è dentro resta, ma non può entrare nessun altro.',1);else netLeave('Server delle stanze irraggiungibile. Controlla la connessione e riprova.',1)}
-  else if(d.type==='OFFER'&&d.payload&&d.payload.sdp){const uf=(/ice-ufrag:(\S+)/.exec(d.payload.sdp.sdp)||[])[1];if(p&&p.uf===uf&&!p.gone){if(!p.ok&&p.pc.localDescription)send('ANSWER',d.src,{type:'answer',sdp:p.pc.localDescription.sdp});return}if(p)p.close();if(NET.peers.size>8)return;const n=mkPeer(d.src,send,()=>{},hostMsg,p=>{const last=NET.peers.get(p.id)===p;if(last)NET.peers.delete(p.id);if(last&&!p.ok&&!p.no&&g===NET.gen){const t='Un amico ha provato a entrare, ma le vostre reti non si collegano. Uno dei due provi con i dati del telefono.';netMsg(t,1);if(ing)banner('Un amico non riesce a entrare: reti non compatibili','#ff8fa0',4)}const m=NET.mates.get(p.slot);if(p.ok&&m&&g===NET.gen){NET.mates.delete(p.slot);wbanner(m.nm+' è uscito dalla stanza','#b9abd8');roster();netUI()}});
+  else if(d.type==='OFFER'&&d.payload&&d.payload.sdp){const uf=(/ice-ufrag:(\S+)/.exec(d.payload.sdp.sdp)||[])[1];if(p&&p.uf===uf&&!p.gone){if(!p.ok&&p.pc.localDescription)send('ANSWER',d.src,{type:'answer',sdp:p.pc.localDescription.sdp});return}if(p)p.close();if(NET.peers.size>8)return;const n=mkPeer(d.src,send,()=>{},hostMsg,p=>{const last=NET.peers.get(p.id)===p;if(last)NET.peers.delete(p.id);if(last&&!p.ok&&!p.no&&g===NET.gen){const t='Un amico ha provato a entrare, ma le vostre reti non si collegano. Il tuo amico provi con un\'altra rete o senza VPN, oppure usa un server ponte qui sotto.';netMsg(t,1);if(ing)banner('Un amico non riesce a entrare: reti non compatibili','#ff8fa0',4)}const m=NET.mates.get(p.slot);if(p.ok&&m&&g===NET.gen){NET.mates.delete(p.slot);wbanner(m.nm+' è uscito dalla stanza','#b9abd8');roster();netUI()}});
    n.uf=uf;NET.peers.set(d.src,n);netMsg('Un amico sta entrando...');n.sdp(d.payload.sdp).then(()=>n.pc.createAnswer()).then(a=>n.pc.setLocalDescription(a)).then(()=>send('ANSWER',d.src,{type:'answer',sdp:n.pc.localDescription.sdp})).catch(()=>n.close())}
   else if(d.type==='CANDIDATE'&&p&&d.payload)p.ice(d.payload.candidate)})}
 function hostMsg(p,d){
@@ -979,7 +985,7 @@ function hostMsg(p,d){
  else if(d.k==='d'){const e=enemies.find(e=>e.id===d.i);if(e&&ing){e.tg=m;e.tgT=3;damage(e,num(d.d,0,1e300),false,e.x,1.5,e.z,true);if(e.dead)enemies=enemies.filter(e=>!e.dead)}}
  else if(d.k==='t'){mateShot(m,d);const s=JSON.stringify({...d,s:p.slot});for(const o of NET.peers.values())if(o!==p&&o.ok)tx(o.u,s)}}
 
-const BLOCK='Stanza trovata, ma le vostre due reti non si lasciano collegare. Provate così: uno dei due passa dal Wi-Fi ai dati del telefono (o viceversa) e rientra, oppure mettetevi sullo stesso Wi-Fi.';
+const BLOCK='Stanza trovata, ma le vostre due reti non si lasciano collegare. Provate così: uno dei due passa dal Wi-Fi ai dati del telefono (o viceversa) e rientra, spegnete eventuali VPN, oppure chi ha creato la stanza imposta un server ponte.';
 function joinRoom(code){let answered=false;code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==5){netMsg('Il codice ha 5 caratteri.',1);return}netLeave();const g=NET.gen,me='furrycasa-g'+Math.random().toString(36).slice(2,12),dst='furrycasa-'+code;netMsg('Cerco la stanza '+code+'...');NET.code=code;netUI();
  NET.to=setTimeout(()=>{if(g===NET.gen&&!NET.on)netLeave(answered?BLOCK:'Stanza '+code+' non trovata. Controlla il codice; chi l\'ha creata deve tenere il gioco aperto sullo schermo.',1)},75000);
  const send=signal(me,d=>{if(d.type==='OPEN'&&!NET.hp){
@@ -1055,6 +1061,11 @@ async function share(b){const url=roomURL(),t=b.textContent;if(touch&&navigator.
  try{await navigator.clipboard.writeText(url);b.textContent='Link copiato!'}catch(e){prompt('Copia il link:',url);return}setTimeout(()=>b.textContent=t,1800)}
 function audioOn(){if(!AC)try{AC=new(window.AudioContext||webkitAudioContext)()}catch(e){}if(AC)AC.resume()}
 const saveName=()=>{cfg.name=$('#netName').value.trim()?cleanName($('#netName').value):'';saveCfg()};
+{const t=cfg.turn||{};$('#tuU').value=t.u||'';$('#tuN').value=t.n||'';$('#tuP').value=t.p||''}
+$('#tuGo').onclick=async()=>{cfg.turn={u:$('#tuU').value.trim(),n:$('#tuN').value.trim(),p:$('#tuP').value};saveCfg();const m=(t,c)=>{$('#tuMsg').textContent=t;$('#tuMsg').style.color=c||''},v=turnSrv();
+ if(!cfg.turn.u&&!cfg.turn.n){m('Server ponte tolto.');return}if(!v.length){m('Controlla: servono indirizzo, nome utente e password.','#ff8fa0');return}m('Provo il server ponte...');
+ const pc=new RTCPeerConnection({iceServers:v,iceTransportPolicy:'relay'}),ok=await new Promise(r=>{pc.onicecandidate=e=>{if(e.candidate&&e.candidate.candidate)r(true)};pc.createDataChannel('x');pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(()=>r(false));setTimeout(()=>r(false),10000)});pc.close();
+ ok?m(NET.host?'Funziona! Il tuo amico può riprovare subito.':'Funziona! Ora crea la stanza.','#5fe3b0'):m('Non risponde. Ricontrolla indirizzo, nome utente e password.','#ff8fa0')};
 $('#bNet').onclick=()=>{setMode('net');netUI()};$('#netHost').onclick=()=>{saveName();audioOn();if(touch)wake();hostRoom()};$('#netJoin').onclick=()=>{saveName();audioOn();goFull();joinRoom($('#netIn').value)};
 $('#netIn').onkeydown=e=>{if(e.key==='Enter')$('#netJoin').click()};$('#netShare').onclick=e=>share(e.target);$('#roomShare').onclick=e=>share(e.target);$('#netGo').onclick=()=>startGame();
 $('#netX').onclick=()=>{if(NET.code)netLeave(' ');else setMode('menu')};$('#netName').value=cfg.name||'';
