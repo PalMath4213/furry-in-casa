@@ -38,6 +38,10 @@ function apri() {
   finestra.loadURL(GIOCO);
 }
 
+app.setAppUserModelId('org.palmath.FurryInCasa'); // Windows: icona giusta nella barra
+// Windows: il firewall può bloccare i nomi .local con cui Chromium nasconde l'indirizzo nella rete di casa,
+// e due PC della stessa rete non si troverebbero. Così l'indirizzo locale lo vede chi è nella stanza.
+if (process.platform === 'win32') app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns');
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (finestra) { if (finestra.isMinimized()) finestra.restore(); finestra.focus(); } });

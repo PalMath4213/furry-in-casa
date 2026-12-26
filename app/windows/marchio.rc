@@ -1,0 +1,17 @@
+#include <winver.h>
+1 ICON "icona.ico"
+1 VERSIONINFO
+FILEVERSION V
+PRODUCTVERSION V
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+{
+  BLOCK "StringFileInfo" { BLOCK "040904B0" {
+    VALUE "FileDescription", "Furry in Casa"
+    VALUE "ProductName", "Furry in Casa"
+    VALUE "OriginalFilename", "furry-in-casa.exe"
+    VALUE "FileVersion", VT
+    VALUE "ProductVersion", VT
+  } }
+  BLOCK "VarFileInfo" { VALUE "Translation", 0x409, 1200 }
+}
