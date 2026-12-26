@@ -84,7 +84,7 @@ input{font:inherit;user-select:text;-webkit-user-select:text}
 #netMsg{min-height:24px;margin-top:12px}#roomBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:12px;font-weight:700;color:var(--mint)}
 #upd{display:none;position:fixed;z-index:5;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--mint);color:var(--ink);font-weight:800;padding:10px 18px;border-radius:10px;white-space:nowrap}
 .menu #upd.on,.shop #upd.on,.set #upd.on{display:block}
-.alt{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:12px 20px;font-weight:800;font-size:17px;margin-right:10px}.alt:hover{border-color:var(--gold)}
+.alt{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:12px 20px;font-weight:800;font-size:17px;margin-right:10px}a.alt{display:inline-block;color:inherit;text-decoration:none;margin-top:8px}.touch #bOff{display:none!important}.alt:hover{border-color:var(--gold)}
 #tc,.tkeys{display:none}.touch .play #tc,.touch body.play #tc{display:block}.touch .keys{display:none}.touch .tkeys{display:block;font-size:15px}
 #tc{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);touch-action:none}
 #tc button{position:absolute;width:62px;height:62px;border-radius:50%;background:#1b1430a8;border:2px solid #fff3dc66;font-size:13px;font-weight:800;touch-action:none;padding:0}#tc button:active,#tc button.on{background:var(--gold);color:var(--ink)}
@@ -137,7 +137,7 @@ input{font:inherit;user-select:text;-webkit-user-select:text}
   <h1>FURRY<br>IN <em>CASA</em></h1>
   <p id="meme">Gioco meme, fatto per ridere: non prendetelo sul serio.</p>
   <p id="mTxt"></p>
-  <button class="go" id="bPlay" disabled>Preparo i furry...</button><button class="alt" id="bCast" disabled>Nomi e skin</button><button class="alt" id="bNet" disabled>Gioca con gli amici</button><br><button class="alt" id="bInst" style="display:none">Installa come app</button><button class="alt" id="bWeb" style="display:none">Passa alla versione online (porta con te i progressi)</button><p id="iosTip" style="display:none">Per averlo come app su iPhone: Condividi, poi Aggiungi alla schermata Home.</p><button class="ghost" id="bSet" style="margin-right:14px">Impostazioni</button><button class="ghost" id="bReset">Azzera i progressi</button>
+  <button class="go" id="bPlay" disabled>Preparo i furry...</button><button class="alt" id="bCast" disabled>Nomi e skin</button><button class="alt" id="bNet" disabled>Gioca con gli amici</button><br><button class="alt" id="bInst" style="display:none">Installa come app</button><a class="alt" id="bOff" href="furry-in-casa-offline.html" download style="display:none">Scarica per giocare offline</a><button class="alt" id="bWeb" style="display:none">Passa alla versione online (porta con te i progressi)</button><p id="iosTip" style="display:none">Per averlo come app su iPhone: Condividi, poi Aggiungi alla schermata Home.</p><button class="ghost" id="bSet" style="margin-right:14px">Impostazioni</button><button class="ghost" id="bReset">Azzera i progressi</button>
   <p class="tkeys">Levetta a sinistra per muoverti (spingila fino in fondo per correre), trascina a destra per mirare. Puoi mirare anche tenendo premuto Spara. Meglio in obossntale.</p>
   <div class="keys"><b>WASD</b><span>muoviti</span><b>Mouse</b><span>mira e spara (tieni premuto)</span><b>Tasto destro</b><span>mira ravvicinata</span><b>1-6, rotella</b><span>cambia arma</span><b>Shift</b><span>corri</span><b>Spazio</b><span>salta</span><b>R</b><span>ricarica</span><b>B</b><span>negozio e pausa</span><b>M</b><span>audio</span></div>
 </div></div>
@@ -364,7 +364,7 @@ const CK='furry-in-casa-cfg',cfg={q:matchMedia('(pointer:coarse)').matches?0:1,s
 const saveCfg=()=>{try{localStorage.setItem(CK,JSON.stringify(cfg))}catch(e){}};
 
 /* ───────── WebGL2 ───────── */
-const VER='1.0.0';const cv=$('#gl'),gl=cv.getContext('webgl2',{antialias:true}),ov=$('#ov'),g2=ov.getContext('2d');
+const VER='1.0.1';const cv=$('#gl'),gl=cv.getContext('webgl2',{antialias:true}),ov=$('#ov'),g2=ov.getContext('2d');
 if(!gl)document.body.innerHTML='<p style="padding:40px;font-size:20px">Questo browser non ha WebGL2 attivo: serve per la grafica 3D. Prova ad attivare l\'accelerazione hardware o ad aprire il gioco con Firefox o Chrome.</p>';
 const VS=`#version 300 es
 layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in mat4 M;layout(location=6)in vec4 c;layout(location=7)in float m;layout(location=8)in vec4 vc;
@@ -1028,7 +1028,7 @@ function netTick(dt){if(!NET.on)return;const t=performance.now();
  if(NET.host&&!ing&&(NET.ka=(NET.ka||0)+dt)>2){NET.ka=0;ev({k:'0'})}
  if(NET.guest){const w=t-NET.seen;if(w>40000)hostGone('Chi ha creato la stanza non risponde più.');else if(w>3000&&ing&&bannerT<=0)banner('Chi ha creato la stanza è in pausa...','#b9abd8',1)}}
 // anche a scheda nascosta la stanza deve continuare a girare per gli altri
-try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'],{type:'text/javascript'})));w.onmessage=()=>{if(document.hidden&&NET.on&&ready){time+=.04;update(.04);netTick(.04)}}}catch(e){}
+let wt=0;try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'],{type:'text/javascript'})));w.onmessage=()=>{const n=performance.now();if(NET.on&&ready&&n-last>250){const d=Math.min(.05,(n-wt)/1000);wt=n;time+=d;update(d);netTick(d)}else wt=n}}catch(e){}
 
 /* bersagli dei furry: il giocatore attivo più vicino */
 const act=()=>[...(mode==='play'?[P]:[]),...[...NET.mates.values()].filter(m=>m.fl&1)];
@@ -1086,7 +1086,7 @@ async function checkUpd(){try{const r=await fetch((web?'':SITE)+'version.json?t=
   if(typeof v==='string'&&v!==VER){newV=v;if(mode==='play'&&!$('#upd').classList.contains('on'))banner('Nuova versione pronta: si installa al menu','#5fe3b0',3);$('#upd').classList.add('on');applyUpd()}}catch(e){}}
 // da solo aggiorna soltanto dal menu, mai a metà partita; se la copia nuova non è ancora arrivata riprova più tardi
 function applyUpd(force){if(!newV||!force&&(ing||NET.code||mode!=='menu'||tried===newV+Math.floor(Date.now()/3e5)))return;save();try{sessionStorage.setItem('fic-upd',newV+Math.floor(Date.now()/3e5))}catch(e){if(!force)return}location.reload()}
-$('#upd').onclick=()=>applyUpd(true);setInterval(checkUpd,3e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkUpd();if(touch&&mode==='play')wake()}});
+$('#upd').onclick=()=>applyUpd(true);if(web)$('#bOff').style.display='';else{const f=()=>$('#bNet').style.display=navigator.onLine?'':'none';f();addEventListener('online',()=>{f();checkUpd()});addEventListener('offline',f)}setInterval(checkUpd,3e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkUpd();if(touch&&mode==='play')wake()}});
 if(web&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 let inst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;$('#bInst').style.display=''});addEventListener('appinstalled',()=>$('#bInst').style.display='none');
 $('#bInst').onclick=()=>{if(inst){inst.prompt();inst=null;$('#bInst').style.display='none'}};
@@ -1102,7 +1102,7 @@ addEventListener('hashchange',readHash);
 let last=0,fN=0,fT=0;function loop(t){const all=clamp((t-last)/1000||.016,.001,.6),dt=Math.min(.05,all);last=t;autoRes(t);if(!ing||NET.on||mode!=='shop'&&mode!=='set')for(let q=NET.on?all:dt;q>1e-4;q-=.05){const d=Math.min(.05,q);time+=d;update(d)}netTick(NET.on?all:dt);render();if(mode==='play'||mode==='ko')hud();$('#hurt').style.opacity=hurtV*.8;
   fN++;if(t-fT>500){$('#fps').textContent=Math.round(fN*1000/(t-fT))+' fps';fN=0;fT=t}requestAnimationFrame(loop)}
 // prima si disegna il menu, poi si scolpiscono i personaggi: su un telefono ci vuole qualche secondo
-requestAnimationFrame(()=>setTimeout(()=>{setQ();setUI();buildHouse(houseOf());P.x=start.x;P.z=start.z;ready=true;const b=$('#bPlay');b.disabled=$('#bNet').disabled=$('#bCast').disabled=false;b.textContent='Gioca';readHash();checkUpd();requestAnimationFrame(loop)},30));
+const boot=()=>{if(ready)return;setQ();setUI();buildHouse(houseOf());P.x=start.x;P.z=start.z;ready=true;const b=$('#bPlay');b.disabled=$('#bNet').disabled=$('#bCast').disabled=false;b.textContent='Gioca';readHash();checkUpd();requestAnimationFrame(loop)};requestAnimationFrame(()=>setTimeout(boot,30));setTimeout(boot,1500);
 </script>
 </body>
 </html>
