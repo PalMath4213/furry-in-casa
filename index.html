@@ -364,7 +364,7 @@ const CK='furry-in-casa-cfg',cfg={q:matchMedia('(pointer:coarse)').matches?0:1,s
 const saveCfg=()=>{try{localStorage.setItem(CK,JSON.stringify(cfg))}catch(e){}};
 
 /* ───────── WebGL2 ───────── */
-const VER='1.0.1';const cv=$('#gl'),gl=cv.getContext('webgl2',{antialias:true}),ov=$('#ov'),g2=ov.getContext('2d');
+const VER='1.0.2';const cv=$('#gl'),gl=cv.getContext('webgl2',{antialias:true}),ov=$('#ov'),g2=ov.getContext('2d');
 if(!gl)document.body.innerHTML='<p style="padding:40px;font-size:20px">Questo browser non ha WebGL2 attivo: serve per la grafica 3D. Prova ad attivare l\'accelerazione hardware o ad aprire il gioco con Firefox o Chrome.</p>';
 const VS=`#version 300 es
 layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in mat4 M;layout(location=6)in vec4 c;layout(location=7)in float m;layout(location=8)in vec4 vc;
@@ -927,7 +927,7 @@ addEventListener('blur',()=>{if(mode==='play')setMode('shop')});addEventListener
 /* ───────── Multiplayer: collegamento diretto fra giocatori (WebRTC), massimo 4.
    Chi crea la stanza fa girare i furry; gli altri mandano posizione e colpi. Il server PeerJS serve solo a trovarsi. ───────── */
 const PV=1,NETMAX=4,SITE='https://palmath4213.github.io/furry-in-casa/',MCH=[0xff5d73,0x5fe3b0,0xffcf4a,0x5fa8ff,0xd77bff,0xff9a3a,0xf2f4f7,0x7d8799],MC=MCH.map(v=>'#'+v.toString(16));
-const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}];
+const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}]; // solo collegamento diretto: nessun server ponte (TURN)
 const NET={on:false,host:false,guest:false,code:'',slot:0,lv:1,lk:0,peers:new Map(),mates:new Map(),dead:new Set(),q:0,rq:-1,seen:0,acc:0,shT:0,gen:0};
 const num=(v,a=-1e4,b=1e4)=>typeof v==='number'&&isFinite(v)?clamp(v,a,b):0,r2=v=>Math.round(v*100)/100;
 const cleanName=(s,n=14,d='Giocatore')=>String(s||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,n)||d,myName=()=>cleanName(cfg.name);
@@ -940,10 +940,11 @@ const toHost=(o,fast)=>{const p=NET.hp;if(p)tx(fast?p.u:p.r,o)};
 const wbanner=(t,c,d)=>{banner(t,c,d);ev({k:'b',t,c,d})},wsnd=n=>{sfx[n]();ev({k:'n',n})};
 const rndCode=()=>[...crypto.getRandomValues(new Uint8Array(5))].map(v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v&31]).join('');
 
-function signal(id,on){const g=NET.gen,tok=Math.random().toString(36).slice(2);let hb=0,tries=0,ws;
- const open=()=>{if(g!==NET.gen)return;ws=new WebSocket('wss://0.peerjs.com/peerjs?key=peerjs&id='+id+'&token='+tok+'&version=1.5.4');NET.ws=ws;
+function signal(id,on){const g=NET.gen,tok=Math.random().toString(36).slice(2);let hb=0,tries=0,ws,hid=0;
+ const vis=()=>{if(g!==NET.gen){document.removeEventListener('visibilitychange',vis);return}if(document.hidden){hid=Date.now();return}if(NET.guest)return;tries=0;if(ws.readyState>1){open()}else if(Date.now()-hid>15000)ws.close()};document.addEventListener('visibilitychange',vis);
+ const open=()=>{if(g!==NET.gen||ws&&ws.readyState<2)return;clearInterval(hb);const w=ws=new WebSocket('wss://0.peerjs.com/peerjs?key=peerjs&id='+id+'&token='+tok+'&version=1.5.4');NET.ws=ws;
   ws.onmessage=m=>{if(g!==NET.gen)return;let d;try{d=JSON.parse(m.data)}catch(e){return}if(d.type==='OPEN')tries=0;on(d)};
-  ws.onclose=()=>{clearInterval(hb);if(g!==NET.gen||NET.hp&&NET.hp.ok)return;if(++tries>6){on({type:'DOWN'});return}setTimeout(open,1500*tries)};
+  ws.onclose=()=>{if(w!==ws)return;clearInterval(hb);if(g!==NET.gen||NET.hp&&NET.hp.ok)return;if(++tries>6){on({type:'DOWN'});return}setTimeout(open,1500*tries)};
   hb=setInterval(()=>{if(ws.readyState===1)ws.send('{"type":"HEARTBEAT"}')},5000)};open();
  return(type,dst,p)=>{if(ws.readyState!==1)return;const x={type:'data',connectionId:'dc_furry'};ws.send(JSON.stringify({type,payload:type==='CANDIDATE'?{candidate:p,...x}:{sdp:p,...x,...(type==='OFFER'?{label:'dc_furry',reliable:true,serialization:'json'}:{})},dst}))}} // formato di PeerJS: altri vengono rifiutati
 function mkPeer(id,send,onReady,onMsg,onGone){const pc=new RTCPeerConnection({iceServers:ICE}),p={id,pc,r:null,u:null,ok:false,t:performance.now(),wait:[],gone:false};
@@ -955,7 +956,7 @@ function mkPeer(id,send,onReady,onMsg,onGone){const pc=new RTCPeerConnection({ic
  p.sdp=async d=>{await pc.setRemoteDescription(d);for(const c of p.wait.splice(0))await pc.addIceCandidate(c).catch(()=>{})};
  p.ice=c=>pc.remoteDescription?pc.addIceCandidate(c).catch(()=>{}):p.wait.push(c);return p}
 
-function netLeave(msg,bad){const was=NET.on;NET.gen++;clearTimeout(NET.to);if(NET.ws)try{NET.ws.close()}catch(e){}const ps=[...NET.peers.values()];if(NET.hp)ps.push(NET.hp);
+function netLeave(msg,bad){const was=NET.on;NET.gen++;clearTimeout(NET.to);clearInterval(NET.retry);if(NET.ws)try{NET.ws.close()}catch(e){}const ps=[...NET.peers.values()];if(NET.hp)ps.push(NET.hp);
  Object.assign(NET,{on:false,host:false,guest:false,ws:null,hp:null,code:'',slot:0,rq:-1,q:0});NET.peers.clear();NET.mates.clear();NET.dead.clear();for(const p of ps)p.close();if(was||msg)netMsg(msg||'',bad);netUI()}
 const okCol=(c,s)=>Number.isInteger(c)&&c>=0&&c<8?c:s;
 function mate(slot,nm,c){const m={slot,nm,c:okCol(c,slot),x:start.x,y:0,z:start.z,tx:start.x,ty:0,tz:start.z,yaw:0,pitch:0,w:0,fl:0,hp:1,a:0,spd:0,inv:0};NET.mates.set(slot,m);return m}
@@ -964,27 +965,28 @@ const goMsg=()=>({k:'g',l:sv.level,n:sv.lk,c:cfg.ch||{}});
 
 function hostRoom(){netLeave();const g=NET.gen;NET.code=rndCode();netMsg('Creo la stanza...');netUI();
  const send=signal('furrycasa-'+NET.code,d=>{const p=NET.peers.get(d.src);
-  if(d.type==='OPEN'){if(!NET.on){Object.assign(NET,{on:true,host:true,slot:0});netMsg('Stanza pronta. Manda il link o il codice ai tuoi amici.');netUI()}}
+  if(d.type==='OPEN'){if(!NET.on){Object.assign(NET,{on:true,host:true,slot:0});netMsg('Stanza pronta. Manda il link o il codice, poi torna qui: la stanza resta aperta solo con il gioco sullo schermo.');netUI()}}
   else if(d.type==='ID-TAKEN')hostRoom();
   else if(d.type==='DOWN'){if(NET.peers.size||ing)netMsg('Server delle stanze irraggiungibile: chi è dentro resta, ma non può entrare nessun altro.',1);else netLeave('Server delle stanze irraggiungibile. Controlla la connessione e riprova.',1)}
-  else if(d.type==='OFFER'&&d.payload){if(p)p.close();if(NET.peers.size>8)return;const n=mkPeer(d.src,send,()=>{},hostMsg,p=>{if(NET.peers.get(p.id)===p)NET.peers.delete(p.id);const m=NET.mates.get(p.slot);if(p.ok&&m&&g===NET.gen){NET.mates.delete(p.slot);wbanner(m.nm+' è uscito dalla stanza','#b9abd8');roster();netUI()}});
-   NET.peers.set(d.src,n);n.sdp(d.payload.sdp).then(()=>n.pc.createAnswer()).then(a=>n.pc.setLocalDescription(a)).then(()=>send('ANSWER',d.src,{type:'answer',sdp:n.pc.localDescription.sdp})).catch(()=>n.close())}
+  else if(d.type==='OFFER'&&d.payload&&d.payload.sdp){const uf=(/ice-ufrag:(\S+)/.exec(d.payload.sdp.sdp)||[])[1];if(p&&p.uf===uf&&!p.gone){if(!p.ok&&p.pc.localDescription)send('ANSWER',d.src,{type:'answer',sdp:p.pc.localDescription.sdp});return}if(p)p.close();if(NET.peers.size>8)return;const n=mkPeer(d.src,send,()=>{},hostMsg,p=>{const last=NET.peers.get(p.id)===p;if(last)NET.peers.delete(p.id);if(last&&!p.ok&&!p.no&&g===NET.gen){const t='Un amico ha provato a entrare, ma le vostre reti non si collegano. Uno dei due provi con i dati del telefono.';netMsg(t,1);if(ing)banner('Un amico non riesce a entrare: reti non compatibili','#ff8fa0',4)}const m=NET.mates.get(p.slot);if(p.ok&&m&&g===NET.gen){NET.mates.delete(p.slot);wbanner(m.nm+' è uscito dalla stanza','#b9abd8');roster();netUI()}});
+   n.uf=uf;NET.peers.set(d.src,n);netMsg('Un amico sta entrando...');n.sdp(d.payload.sdp).then(()=>n.pc.createAnswer()).then(a=>n.pc.setLocalDescription(a)).then(()=>send('ANSWER',d.src,{type:'answer',sdp:n.pc.localDescription.sdp})).catch(()=>n.close())}
   else if(d.type==='CANDIDATE'&&p&&d.payload)p.ice(d.payload.candidate)})}
 function hostMsg(p,d){
- if(d.k==='h'&&!p.ok){const no=m=>{tx(p.r,{k:'x',m});setTimeout(p.close,400)};if(d.v!==PV)return no('Versioni diverse: ricaricate tutti la pagina e riprovate.');
-  let s=1;while(NET.mates.has(s))s++;if(s>=NETMAX)return no('La stanza è piena (massimo '+NETMAX+' giocatori).');p.slot=s;p.ok=true;const m=mate(s,cleanName(d.n),d.c);tx(p.r,{k:'w',s});roster();if(ing)tx(p.r,goMsg());wbanner(m.nm+' è entrato!',MC[m.c]);netUI();return}
+ if(d.k==='h'&&!p.ok){const no=m=>{p.no=1;tx(p.r,{k:'x',m});setTimeout(p.close,400)};if(d.v!==PV)return no('Versioni diverse: ricaricate tutti la pagina e riprovate.');
+  let s=1;while(NET.mates.has(s))s++;if(s>=NETMAX)return no('La stanza è piena (massimo '+NETMAX+' giocatori).');p.slot=s;p.ok=true;const m=mate(s,cleanName(d.n),d.c);tx(p.r,{k:'w',s});roster();if(ing)tx(p.r,goMsg());wbanner(m.nm+' è entrato!',MC[m.c]);netMsg(m.nm+' è entrato!');netUI();return}
  if(!p.ok)return;const m=NET.mates.get(p.slot);
  if(d.k==='p'&&Array.isArray(d.p))setMate(m,d.p);
  else if(d.k==='d'){const e=enemies.find(e=>e.id===d.i);if(e&&ing){e.tg=m;e.tgT=3;damage(e,num(d.d,0,1e300),false,e.x,1.5,e.z,true);if(e.dead)enemies=enemies.filter(e=>!e.dead)}}
  else if(d.k==='t'){mateShot(m,d);const s=JSON.stringify({...d,s:p.slot});for(const o of NET.peers.values())if(o!==p&&o.ok)tx(o.u,s)}}
 
-function joinRoom(code){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==5){netMsg('Il codice ha 5 caratteri.',1);return}netLeave();const g=NET.gen,me='furrycasa-g'+Math.random().toString(36).slice(2,12),dst='furrycasa-'+code;netMsg('Cerco la stanza '+code+'...');NET.code=code;netUI();
- NET.to=setTimeout(()=>{if(g===NET.gen)netLeave('Non riesco a collegarmi. Forse una delle due reti blocca i collegamenti diretti: provate con un\'altra rete, per esempio i dati del telefono.',1)},25000);
+const BLOCK='Stanza trovata, ma le vostre due reti non si lasciano collegare. Provate così: uno dei due passa dal Wi-Fi ai dati del telefono (o viceversa) e rientra, oppure mettetevi sullo stesso Wi-Fi.';
+function joinRoom(code){let answered=false;code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==5){netMsg('Il codice ha 5 caratteri.',1);return}netLeave();const g=NET.gen,me='furrycasa-g'+Math.random().toString(36).slice(2,12),dst='furrycasa-'+code;netMsg('Cerco la stanza '+code+'...');NET.code=code;netUI();
+ NET.to=setTimeout(()=>{if(g===NET.gen&&!NET.on)netLeave(answered?BLOCK:'Stanza '+code+' non trovata. Controlla il codice; chi l\'ha creata deve tenere il gioco aperto sullo schermo.',1)},75000);
  const send=signal(me,d=>{if(d.type==='OPEN'&&!NET.hp){
-   const p=NET.hp=mkPeer(dst,send,p=>{tx(p.r,{k:'h',v:PV,n:myName(),c:cfg.col})},guestMsg,p=>{if(g===NET.gen)hostGone('La stanza è stata chiusa o il collegamento è caduto.')});p.ch(p.pc.createDataChannel('r'));p.ch(p.pc.createDataChannel('u',{ordered:false,maxRetransmits:0}));
-   p.pc.createOffer().then(o=>p.pc.setLocalDescription(o)).then(()=>send('OFFER',dst,{type:'offer',sdp:p.pc.localDescription.sdp})).catch(()=>p.close())}
-  else if(d.src===dst&&d.type==='ANSWER')NET.hp.sdp(d.payload.sdp).catch(()=>{});else if(d.src===dst&&d.type==='CANDIDATE')NET.hp.ice(d.payload.candidate);
-  else if(d.type==='EXPIRE'&&!NET.on)netLeave('Stanza '+code+' non trovata. Controlla il codice e che chi l\'ha creata sia ancora nel gioco.',1);
+   const p=NET.hp=mkPeer(dst,send,p=>{tx(p.r,{k:'h',v:PV,n:myName(),c:cfg.col})},guestMsg,p=>{if(g!==NET.gen)return;if(NET.on)hostGone('La stanza è stata chiusa o il collegamento è caduto.');else netLeave(BLOCK,1)});p.ch(p.pc.createDataChannel('r'));p.ch(p.pc.createDataChannel('u',{ordered:false,maxRetransmits:0}));
+   p.pc.createOffer().then(o=>p.pc.setLocalDescription(o)).then(()=>{const go=()=>{if(g===NET.gen&&!answered&&p.pc.localDescription)send('OFFER',dst,{type:'offer',sdp:p.pc.localDescription.sdp})};go();NET.retry=setInterval(go,3000)}).catch(()=>p.close())}
+  else if(d.src===dst&&d.type==='ANSWER'){if(answered)return;answered=true;clearInterval(NET.retry);netMsg('Stanza trovata, mi collego...');NET.hp.sdp(d.payload.sdp).catch(()=>{});clearTimeout(NET.to);NET.to=setTimeout(()=>{if(g===NET.gen&&!NET.on)netLeave(BLOCK,1)},30000)}else if(d.src===dst&&d.type==='CANDIDATE')NET.hp.ice(d.payload.candidate);
+  else if(d.type==='EXPIRE'&&!NET.on&&!answered)netMsg('La stanza '+code+' non risponde. Chi l\'ha creata deve avere il gioco aperto sullo schermo: riprovo da solo...');
   else if(d.type==='DOWN'&&!NET.on)netLeave('Server delle stanze irraggiungibile. Controlla la connessione e riprova.',1)})}
 function hostGone(m){if(ing)toMenu();netLeave(m,1);setMode('net')}
 function guestMsg(p,d){NET.seen=performance.now();
@@ -1053,7 +1055,7 @@ async function share(b){const url=roomURL(),t=b.textContent;if(touch&&navigator.
  try{await navigator.clipboard.writeText(url);b.textContent='Link copiato!'}catch(e){prompt('Copia il link:',url);return}setTimeout(()=>b.textContent=t,1800)}
 function audioOn(){if(!AC)try{AC=new(window.AudioContext||webkitAudioContext)()}catch(e){}if(AC)AC.resume()}
 const saveName=()=>{cfg.name=$('#netName').value.trim()?cleanName($('#netName').value):'';saveCfg()};
-$('#bNet').onclick=()=>{setMode('net');netUI()};$('#netHost').onclick=()=>{saveName();audioOn();hostRoom()};$('#netJoin').onclick=()=>{saveName();audioOn();goFull();joinRoom($('#netIn').value)};
+$('#bNet').onclick=()=>{setMode('net');netUI()};$('#netHost').onclick=()=>{saveName();audioOn();if(touch)wake();hostRoom()};$('#netJoin').onclick=()=>{saveName();audioOn();goFull();joinRoom($('#netIn').value)};
 $('#netIn').onkeydown=e=>{if(e.key==='Enter')$('#netJoin').click()};$('#netShare').onclick=e=>share(e.target);$('#roomShare').onclick=e=>share(e.target);$('#netGo').onclick=()=>startGame();
 $('#netX').onclick=()=>{if(NET.code)netLeave(' ');else setMode('menu')};$('#netName').value=cfg.name||'';
 addEventListener('pagehide',()=>{if(NET.host)ev({k:'x',m:'Chi ha creato la stanza è uscito.'})});
