@@ -8,6 +8,7 @@
   "web": "https://palmath4213.github.io/furry-in-casa/",
   "flatpak": "org.palmath.FurryInCasa",
   "pacchetti": [
-    { "sistema": "linux", "forma": "flatpak", "file": "FurryInCasa-{v}.flatpak" }
+    { "sistema": "linux", "forma": "flatpak", "file": "FurryInCasa-{v}.flatpak" },
+    { "sistema": "windows", "forma": "installer", "file": "FurryInCasa-{v}-setup.exe", "chiave": "FurryInCasa" }
   ]
 }
